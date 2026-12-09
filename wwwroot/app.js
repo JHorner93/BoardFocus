@@ -603,6 +603,11 @@ function payloadFromDrawer() {
       return { error: "Points are a whole number from 1 to 100." };
     }
   }
+  const labels = fields.labels.value.split(",").map(label => label.trim()).filter(Boolean);
+  if (labels.length > 8) return { error: "An issue can have at most 8 labels." };
+  if (labels.some(label => !/^[A-Za-z0-9][A-Za-z0-9-]{0,23}$/.test(label))) {
+    return { error: "Labels are 1 to 24 letters, numbers, or hyphens." };
+  }
   return {
     value: {
       title,
@@ -610,7 +615,7 @@ function payloadFromDrawer() {
       type: fields.type.value,
       priority: fields.priority.value,
       assignee: fields.assignee.value.trim(),
-      labels: fields.labels.value.split(",").map(label => label.trim()).filter(Boolean),
+      labels,
       points
     }
   };

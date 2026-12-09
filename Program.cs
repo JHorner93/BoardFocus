@@ -1,14 +1,29 @@
+using System.Net.Sockets;
 using BoardFocus;
 
 if (args.Contains("--check"))
     return SelfCheck.Run();
 
 var builder = WebApplication.CreateBuilder(args);
-if (string.IsNullOrWhiteSpace(builder.Configuration["urls"])
-    && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+var listenUrls = builder.Configuration["urls"];
+if (string.IsNullOrWhiteSpace(listenUrls))
+    listenUrls = Environment.GetEnvironmentVariable("ASPNETCORE_URLS");
+if (string.IsNullOrWhiteSpace(listenUrls))
 {
-    builder.WebHost.UseUrls("http://127.0.0.1:5080");
+    listenUrls = "http://127.0.0.1:5080";
+    builder.WebHost.UseUrls(listenUrls);
 }
+
+// Binding failure otherwise logs two full stack traces. Say the one useful thing.
+if (AddressInUse(listenUrls))
+{
+    Console.Error.WriteLine("BoardFocus is already running at " + listenUrls.Split(';')[0].Trim() + ".");
+    return 1;
+}
+
+var webRoot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+if (Directory.Exists(webRoot))
+    builder.Environment.WebRootPath = webRoot;
 
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
@@ -63,9 +78,7 @@ app.UseStaticFiles(new StaticFileOptions
     OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache"
 });
 
-app.MapGet("/favicon.ico", () => Results.File(
-    Path.Combine(app.Environment.WebRootPath, "favicon.svg"),
-    "image/svg+xml"));
+app.MapGet("/favicon.ico", (IWebHostEnvironment env) => WebFile(env, "favicon.svg", "image/svg+xml"));
 
 var api = app.MapGroup("/api");
 api.MapGet("/board", (BoardStore board) => Results.Bytes(board.Snapshot, "application/json; charset=utf-8"));
@@ -92,12 +105,43 @@ app.MapFallback((HttpContext context) =>
             statusCode: StatusCodes.Status404NotFound);
     }
 
-    return Results.File(Path.Combine(app.Environment.WebRootPath, "index.html"), "text/html; charset=utf-8");
+    return WebFile(app.Environment, "index.html", "text/html; charset=utf-8");
 });
 
 app.Run();
 store.Dispose();
 return 0;
+
+static IResult WebFile(IWebHostEnvironment env, string name, string contentType)
+{
+    if (string.IsNullOrEmpty(env.WebRootPath))
+        return Results.Text("BoardFocus could not find its pages.", "text/plain; charset=utf-8", statusCode: StatusCodes.Status500InternalServerError);
+    var path = Path.Combine(env.WebRootPath, name);
+    if (!File.Exists(path))
+        return Results.Text("BoardFocus could not find its pages.", "text/plain; charset=utf-8", statusCode: StatusCodes.Status500InternalServerError);
+    return Results.File(path, contentType);
+}
+
+static bool AddressInUse(string urls)
+{
+    foreach (var item in urls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        if (!Uri.TryCreate(item, UriKind.Absolute, out var uri) || uri.Port <= 0) continue;
+        var host = uri.Host is "localhost" or "+" or "*" or "" ? "127.0.0.1" : uri.Host;
+        try
+        {
+            using var client = new TcpClient();
+            client.Connect(host, uri.Port);
+            return true;
+        }
+        catch (SocketException)
+        {
+            continue;
+        }
+    }
+
+    return false;
+}
 
 static IResult From(BoardStore store, StoreResult result)
 {
