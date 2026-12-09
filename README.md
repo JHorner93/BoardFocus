@@ -26,7 +26,7 @@ To use another port:
 dotnet run --urls http://127.0.0.1:5090
 ```
 
-Only one instance can open a data file. A second launch stops with "BoardFocus is already running."
+A second launch stops and prints that BoardFocus is already running.
 
 ## Using the board
 
