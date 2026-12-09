@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c66e4">
+  <title>BoardFocus</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="mark" aria-hidden="true"></span>
+      <span>BoardFocus</span>
+    </a>
+    <label>
+      <span class="visually-hidden">Project</span>
+      <select id="project" class="ctrl"></select>
+    </label>
+    <button type="button" id="project-edit" class="ghost">Edit</button>
+    <button type="button" id="project-new" class="ghost">New project</button>
+    <span class="spacer"></span>
+    <input id="search" class="search" type="search" placeholder="Search" aria-label="Search issues" title="Search (/)" autocomplete="off">
+    <select id="filter-type" class="ctrl" aria-label="Type">
+      <option value="">All types</option>
+      <option value="story">Story</option>
+      <option value="task">Task</option>
+      <option value="bug">Bug</option>
+    </select>
+    <select id="filter-priority" class="ctrl" aria-label="Priority">
+      <option value="">All priorities</option>
+      <option value="highest">Highest</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+      <option value="lowest">Lowest</option>
+    </select>
+    <select id="filter-assignee" class="ctrl" aria-label="Assignee"></select>
+    <button type="button" id="clear-samples" class="ghost" hidden>Clear samples</button>
+    <button type="button" id="create" class="primary" title="Create issue (c)">Create</button>
+  </header>
+
+  <div class="workspace">
+    <main id="board" aria-label="Board">
+      <p class="loading" id="loading">Loading board…</p>
+    </main>
+
+    <aside id="drawer" aria-label="Issue" inert>
+      <div class="drawer-bar">
+        <span id="drawer-key">Issue</span>
+        <button type="button" id="drawer-close" aria-label="Close">×</button>
+      </div>
+      <div class="drawer-body">
+        <input id="f-title" maxlength="180" aria-label="Title" placeholder="Title" autocomplete="off">
+        <textarea id="f-desc" maxlength="8000" aria-label="Description" placeholder="Description"></textarea>
+        <div class="fields">
+          <label>Type
+            <select id="f-type">
+              <option value="story">Story</option>
+              <option value="task">Task</option>
+              <option value="bug">Bug</option>
+            </select>
+          </label>
+          <label>Priority
+            <select id="f-priority">
+              <option value="highest">Highest</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="lowest">Lowest</option>
+            </select>
+          </label>
+          <label>Column
+            <select id="f-column"></select>
+          </label>
+          <label>Assignee
+            <input id="f-assignee" list="assignees" maxlength="40" autocomplete="off" placeholder="Name">
+          </label>
+          <label>Points
+            <input id="f-points" type="number" min="1" max="100" inputmode="numeric" placeholder="—">
+          </label>
+          <label>Labels
+            <input id="f-labels" maxlength="220" autocomplete="off" placeholder="ui, api">
+          </label>
+        </div>
+        <datalist id="assignees"></datalist>
+        <p id="drawer-meta"></p>
+        <p id="save-state" aria-live="polite"></p>
+        <section id="comments"></section>
+        <form id="comment-form">
+          <textarea id="f-comment" maxlength="4000" placeholder="Add a comment" aria-label="Comment"></textarea>
+          <button type="submit" class="primary">Comment</button>
+        </form>
+        <button type="button" id="drawer-create" class="primary">Create issue</button>
+        <button type="button" id="drawer-delete" class="danger">Delete issue</button>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="project-dialog">
+    <form id="project-form">
+      <h2 id="project-heading">New project</h2>
+      <label>Name
+        <input id="project-name" required maxlength="60" autocomplete="off">
+      </label>
+      <label>Key
+        <input id="project-key" required minlength="2" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="form-note">The key is the prefix on issue numbers, such as BF-14. Use 2 to 5 letters.</p>
+      <div class="dialog-actions">
+        <button type="button" id="project-cancel" class="ghost">Cancel</button>
+        <button type="submit" id="project-save" class="primary">Create project</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="loading">BoardFocus needs JavaScript enabled.</p></noscript>
+  <script src="app.js"></script>
+</body>
+</html>
